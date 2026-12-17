@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Toy Factory Saboteur — Industrial Visual QA</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+
+<body>
+  <div class="app-shell">
+    <!-- Mobile backdrop -->
+    <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="sidebar" aria-label="Primary Navigation">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 36 36" width="32" height="32" fill="none">
+            <rect x="2" y="2" width="32" height="32" rx="7" stroke="#38bdf8" stroke-width="2" fill="#0f172a" />
+            <path d="M9 14L18 9L27 14V22L18 27L9 22V14Z" stroke="#38bdf8" stroke-width="1.8" stroke-linejoin="round" />
+            <circle cx="18" cy="18" r="3.5" fill="#10b981" />
+            <path d="M18 9V14.5M27 14L21 16.5M9 14L15 16.5" stroke="#64748b" stroke-width="1.4" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">THE TOY FACTORY SABOTEUR</span>
+          <span class="brand-sub">HackNorth · Industrial Visual QA</span>
+        </div>
+      </div>
+
+      <nav class="nav-list" aria-label="Dashboard Sections">
+        <button type="button" class="nav-item active" data-section="overview" aria-current="page">
+          <span class="nav-dot"></span>
+          <span>Overview Dashboard</span>
+        </button>
+        <button type="button" class="nav-item" data-section="inspect">
+          <span class="nav-dot"></span>
+          <span>Live Inspection</span>
+        </button>
+        <button type="button" class="nav-item" data-section="calibrate">
+          <span class="nav-dot"></span>
+          <span>Calibration</span>
+        </button>
+        <button type="button" class="nav-item" data-section="history">
+          <span class="nav-dot"></span>
+          <span>Inspection History</span>
+        </button>
+        <button type="button" class="nav-item" data-section="analytics">
+          <span class="nav-dot"></span>
+          <span>Analytics &amp; Benchmarks</span>
+        </button>
+        <button type="button" class="nav-item" data-section="architecture">
+          <span class="nav-dot"></span>
+          <span>System Architecture</span>
+        </button>
+        <button type="button" class="nav-item" data-section="about">
+          <span class="nav-dot"></span>
+          <span>About</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-meta-row">
+          <span class="meta-label">Backbone</span>
+          <span class="meta-val mono">DINOv2-S (336px)</span>
+        </div>
+        <div class="sidebar-meta-row">
+          <span class="meta-label">Layers</span>
+          <span class="meta-val mono">Blocks 8 &amp; 11</span>
+        </div>
+        <div class="sidebar-meta-row">
+          <span class="meta-label">API Endpoint</span>
+          <span id="api-origin-label" class="meta-val mono">Same Origin</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" id="mobile-menu-btn" class="icon-btn mobile-only" aria-label="Toggle navigation menu"
+            aria-expanded="false" aria-controls="sidebar">
+            ☰
+          </button>
+          <div>
+            <h1 id="page-title" class="page-title">Overview Dashboard</h1>
+            <p id="page-subtitle" class="page-subtitle">Real-time defect-label-free industrial inspection telemetry</p>
+          </div>
+        </div>
+
+        <div class="topbar-status" aria-live="polite">
+          <div class="status-pill" id="pill-backend">
+            <span class="status-indicator offline" id="dot-backend"></span>
+            <span>Backend: <strong id="hdr-backend-status">Checking...</strong></span>
+          </div>
+          <div class="status-pill" id="pill-engine">
+            <span class="status-indicator offline" id="dot-engine"></span>
+            <span>AI Engine: <strong id="hdr-engine-status">Unknown</strong></span>
+          </div>
+          <div class="status-pill" id="pill-calibration">
+            <span class="status-indicator offline" id="dot-calibration"></span>
+            <span>Calibration: <strong id="hdr-cal-status">Unknown</strong></span>
+          </div>
+          <div class="gating-pill neutral" id="hdr-gating-pill" title="Active 7-state gating output">
+            <span id="hdr-gating-icon" aria-hidden="true"></span>
+            <span>State: <strong id="hdr-gating-state">AWAITING</strong></span>
+          </div>
+          <button type="button" id="btn-theme-toggle" class="theme-toggle-btn" aria-label="Toggle Light or Dark theme">
+            <span id="theme-toggle-icon" aria-hidden="true">☾</span>
+            <span id="theme-toggle-label">Dark Mode</span>
+          </button>
+          <button type="button" id="btn-refresh-status" class="btn btn-secondary btn-sm"
+            title="Poll FastAPI backend status">
+            Refresh Status
+          </button>
+        </div>
+      </header>
+
+      <!-- Global Backend Connection Notice -->
+      <div id="global-alert" class="alert-banner hidden" role="alert">
+        <span id="global-alert-text"></span>
+        <button type="button" id="global-alert-dismiss" class="btn-link" aria-label="Dismiss notice">Dismiss</button>
+      </div>
+
+      <main class="content-wrap">
+        <!-- 1. OVERVIEW DASHBOARD -->
+        <section id="section-overview" class="view-section active" aria-labelledby="page-title">
+          <div class="kpi-grid">
+            <article class="card kpi-card">
+              <div class="kpi-label">System Status</div>
+              <div id="ov-system-status" class="kpi-value">Offline</div>
+              <div id="ov-system-detail" class="kpi-sub">Waiting for FastAPI backend</div>
+            </article>
+            <article class="card kpi-card">
+              <div class="kpi-label">AI Engine Status</div>
+              <div id="ov-engine-status" class="kpi-value">Unavailable</div>
+              <div id="ov-engine-detail" class="kpi-sub">vit_small_patch14_dinov2</div>
+            </article>
+            <article class="card kpi-card">
+              <div class="kpi-label">Calibration Status</div>
+              <div id="ov-cal-status" class="kpi-value">Uncalibrated</div>
+              <div id="ov-cal-detail" class="kpi-sub">No active normal bank</div>
+            </article>
+            <article class="card kpi-card">
+              <div class="kpi-label">Total Inspections</div>
+              <div id="ov-total-count" class="kpi-value mono">0</div>
+              <div class="kpi-sub">Recorded in SQLite audit log</div>
+            </article>
+          </div>
+
+          <div class="verdict-kpi-grid">
+            <article class="card verdict-stat pass">
+              <div class="verdict-stat-head">
+                <span class="badge badge-pass">PASS</span>
+                <span id="ov-pass-pct" class="mono muted">0.0%</span>
+              </div>
+              <div id="ov-pass-count" class="verdict-stat-val mono">0</div>
+            </article>
+            <article class="card verdict-stat reject">
+              <div class="verdict-stat-head">
+                <span class="badge badge-reject">REJECT</span>
+                <span id="ov-reject-pct" class="mono muted">0.0%</span>
+              </div>
+              <div id="ov-reject-count" class="verdict-stat-val mono">0</div>
+            </article>
+            <article class="card verdict-stat ood">
+              <div class="verdict-stat-head">
+                <span class="badge badge-ood">OOD</span>
+                <span id="ov-ood-pct" class="mono muted">0.0%</span>
+              </div>
+              <div id="ov-ood-count" class="verdict-stat-val mono">0</div>
+            </article>
+          </div>
+
+          <div class="two-col-grid">
+            <article class="card">
+              <div class="card-header">
+                <h2>Verdict Distribution</h2>
+                <span class="card-meta mono" id="ov-chart-total">0 samples</span>
+              </div>
+              <div class="chart-box">
+                <canvas id="overview-dist-canvas" width="460" height="240"
+                  aria-label="Inspection verdict distribution chart"></canvas>
+              </div>
+              <div class="legend-row">
+                <span class="legend-item"><i class="swatch pass"></i>PASS</span>
+                <span class="legend-item"><i class="swatch reject"></i>REJECT</span>
+                <span class="legend-item"><i class="swatch ood"></i>OOD</span>
+              </div>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <h2>Recent Inspection Activity</h2>
+                <button type="button" class="btn-link" data-jump="history">View all →</button>
+              </div>
+              <div id="ov-recent-container" class="table-wrap">
+                <div class="empty-state-box">
+                  <strong>No inspection records yet</strong>
+                  <p>No sample rows are pre-loaded. Enroll normal frames in Calibration and inspect a part to populate
+                    live audit records.</p>
+                  <div class="empty-actions">
+                    <button type="button" class="btn btn-secondary btn-sm" data-jump="calibrate">Go to Calibration
+                      →</button>
+                    <button type="button" class="btn btn-secondary btn-sm" data-jump="inspect">Open Live Inspection
+                      →</button>
+                  </div>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- 2. LIVE INSPECTION -->
+        <section id="section-inspect" class="view-section" hidden>
+          <div class="inspect-layout">
+            <!-- Left Controls & Viewports -->
+            <div class="inspect-main">
+              <article class="card">
+                <div class="card-header">
+                  <h2>Image Input &amp; Camera Controls</h2>
+                  <div class="inline-field">
+                    <label for="inspect-product-input">Product / SKU</label>
+                    <input id="inspect-product-input" type="text" placeholder="Optional SKU (uses active bank)" />
+                  </div>
+                </div>
+
+                <div class="camera-selector-bar">
+                  <div class="camera-select-group">
+                    <label for="inspect-camera-select">Inspection Camera</label>
+                    <select id="inspect-camera-select" aria-label="Select inspection camera">
+                      <option value="">Detecting cameras...</option>
+                    </select>
+                    <button type="button" id="btn-inspect-cam-refresh" class="btn btn-secondary btn-sm"
+                      title="Scan for DroidCam and connected cameras">
+                      Detect Cameras
+                    </button>
+                  </div>
+                  <div class="camera-status-strip" aria-live="polite">
+                    <span class="cam-conn-pill">
+                      <span id="inspect-cam-dot" class="status-indicator offline"></span>
+                      <span id="inspect-cam-conn-text">Disconnected</span>
+                    </span>
+                    <span id="inspect-cam-selected-name" class="mono muted">No camera selected</span>
+                  </div>
+                </div>
+
+                <div class="controls-toolbar">
+                  <button type="button" id="btn-inspect-cam-start" class="btn btn-secondary">Start Camera</button>
+                  <button type="button" id="btn-inspect-cam-stop" class="btn btn-secondary" disabled>Stop
+                    Camera</button>
+                  <button type="button" id="btn-inspect-capture" class="btn btn-secondary" disabled>Capture
+                    Frame</button>
+                  <label class="btn btn-secondary file-btn" for="inspect-file-input">
+                    Upload Image
+                    <input id="inspect-file-input" type="file" accept="image/*" hidden />
+                  </label>
+                  <button type="button" id="btn-run-inspect" class="btn btn-primary" disabled>Inspect Image</button>
+                </div>
+
+                <div id="inspect-dropzone" class="dropzone" tabindex="0" role="button"
+                  aria-label="Drag and drop an inspection image here or click to browse">
+                  <span>Drag &amp; drop product image here, click to select a file, or capture from camera</span>
+                  <span id="inspect-file-meta" class="mono muted">No frame selected</span>
+                </div>
+
+                <div id="inspect-error-box" class="inline-alert error hidden" role="alert"></div>
+                <div id="inspect-camera-msg" class="inline-alert info hidden" role="status"></div>
+              </article>
+
+              <div class="viewport-grid">
+                <article class="card viewport-card">
+                  <div class="card-header">
+                    <div class="viewport-title-group">
+                      <h3>Original Input</h3>
+                      <span id="inspect-live-badge" class="live-badge hidden">
+                        <span class="live-dot"></span>LIVE
+                      </span>
+                    </div>
+                    <span id="inspect-input-dims" class="mono muted">—</span>
+                  </div>
+                  <div class="media-stage">
+                    <video id="inspect-video" autoplay playsinline muted class="hidden"></video>
+                    <canvas id="inspect-original-canvas" width="448" height="336"
+                      aria-label="Original input frame"></canvas>
+                    <div id="inspect-original-empty" class="stage-placeholder">Upload a product image or start your
+                      camera to load an inspection frame</div>
+                  </div>
+                </article>
+
+                <article class="card viewport-card">
+                  <div class="card-header">
+                    <h3>Processed Result &amp; Localization</h3>
+                    <div class="overlay-controls">
+                      <label class="check-inline">
+                        <input type="checkbox" id="toggle-heatmap" checked />
+                        <span>Heatmap</span>
+                      </label>
+                      <label class="check-inline">
+                        <input type="checkbox" id="toggle-boxes" checked />
+                        <span>Boxes</span>
+                      </label>
+                      <label class="range-inline" for="heatmap-opacity">
+                        <span>Opacity</span>
+                        <input id="heatmap-opacity" type="range" min="0" max="100" value="55" />
+                      </label>
+                    </div>
+                  </div>
+                  <div class="media-stage">
+                    <canvas id="inspect-result-canvas" width="448" height="336"
+                      aria-label="Processed inspection output with anomaly heatmap and bounding boxes"></canvas>
+                    <div id="inspect-result-empty" class="stage-placeholder">Processed ROI, anomaly heatmap, and
+                      bounding boxes appear here after running an inspection</div>
+                  </div>
+                  <div class="hud-overlay mono" aria-label="Live inspection HUD metrics">
+                    <span class="hud-chip">S: <strong id="hud-score">—</strong></span>
+                    <span class="hud-chip">T_img: <strong id="hud-timg">—</strong></span>
+                    <span class="hud-chip">c (CLS): <strong id="hud-cls">—</strong></span>
+                    <span class="hud-chip">f_anom: <strong id="hud-fanom">—</strong></span>
+                    <span class="hud-chip">Glare: <strong id="hud-glare">—</strong></span>
+                  </div>
+                </article>
+              </div>
+            </div>
+
+            <!-- Right Telemetry Panel -->
+            <aside class="inspect-sidebar">
+              <article class="card verdict-panel">
+                <div class="card-header">
+                  <h2>Inspection Verdict</h2>
+                  <span id="inspect-loading" class="spinner hidden" aria-label="Inspecting"></span>
+                </div>
+
+                <div id="inspect-verdict-banner" class="verdict-banner neutral">
+                  <div class="verdict-banner-main">
+                    <span class="verdict-caption">STATUS</span>
+                    <strong id="inspect-verdict-text" class="verdict-code">AWAITING FRAME</strong>
+                  </div>
+                  <span id="inspect-verdict-icon" class="verdict-icon" aria-hidden="true"></span>
+                </div>
+
+                <dl class="telemetry-list">
+                  <div class="telemetry-row">
+                    <dt>Anomaly Score</dt>
+                    <dd id="inspect-score" class="mono">—</dd>
+                  </div>
+                  <div class="telemetry-row">
+                    <dt>Severity Grade</dt>
+                    <dd id="inspect-severity" class="mono">—</dd>
+                  </div>
+                  <div class="telemetry-row">
+                    <dt>Glare Percentage</dt>
+                    <dd id="inspect-glare-pct" class="mono">—</dd>
+                  </div>
+                  <div class="telemetry-row">
+                    <dt>Glare Warning</dt>
+                    <dd id="inspect-glare-warn" class="mono">—</dd>
+                  </div>
+                  <div class="telemetry-row">
+                    <dt>Processing Latency</dt>
+                    <dd id="inspect-latency" class="mono">—</dd>
+                  </div>
+                  <div class="telemetry-row">
+                    <dt>Suspicious Regions</dt>
+                    <dd id="inspect-box-count" class="mono">—</dd>
+                  </div>
+                </dl>
+
+                <div id="inspect-glare-banner" class="inline-alert warn hidden" role="status">
+                  Excessive specular glare detected. Glare is flagged separately and not treated as a defect.
+                </div>
+
+                <div class="bbox-list-wrap">
+                  <h3>Detected Regions</h3>
+                  <ul id="inspect-bbox-list" class="bbox-list">
+                    <li class="muted">No inspection run yet.</li>
+                  </ul>
+                </div>
+              </article>
+
+              <article class="card">
+                <div class="card-header">
+                  <h2>Calibration &amp; Threshold</h2>
+                  <span id="rail-cal-badge" class="mono muted">Uncalibrated</span>
+                </div>
+                <div style="margin-bottom: 12px;">
+                  <label for="inspect-profile-select" style="display:block; font-size:12px; color:var(--text-secondary); margin-bottom:4px;">Pre-Trained Profile (15 Categories)</label>
+                  <div style="display:flex; gap:8px;">
+                    <select id="inspect-profile-select" style="flex:1;">
+                      <option value="auto">Auto-Detect Category (15 MVTec)</option>
+                    </select>
+                    <button type="button" id="btn-inspect-load-profile" class="btn btn-secondary btn-sm">Load</button>
+                  </div>
+                </div>
+                <dl class="telemetry-list">
+                  <div class="telemetry-row">
+                    <dt>Active T_img</dt>
+                    <dd id="rail-timg" class="mono">—</dd>
+                  </div>
+                  <div class="telemetry-row">
+                    <dt>tau_CLS</dt>
+                    <dd id="rail-taucls" class="mono">—</dd>
+                  </div>
+                </dl>
+                <div style="margin-top: 12px;">
+                  <label class="range-inline" for="threshold-scale-slider"
+                    style="justify-content: space-between; width: 100%;">
+                    <span>Threshold Scale (× T_img)</span>
+                    <strong id="threshold-scale-val" class="mono">1.00×</strong>
+                  </label>
+                  <input id="threshold-scale-slider" type="range" min="0.70" max="1.50" step="0.05" value="1.00"
+                    style="width: 100%; margin-top: 6px;" />
+                </div>
+                <div class="button-row" style="margin-top: 14px;">
+                  <button type="button" id="btn-rail-calibrate" class="btn btn-secondary btn-sm"
+                    data-jump="calibrate">Calibrate</button>
+                  <button type="button" id="btn-rail-validate" class="btn btn-primary btn-sm"
+                    data-jump="calibrate">Validate (5 s)</button>
+                </div>
+              </article>
+            </aside>
+          </div>
+        </section>
+
+        <!-- 3. CALIBRATION -->
+        <section id="section-calibrate" class="view-section" hidden>
+          <div class="two-col-grid">
+            <article class="card">
+              <div class="card-header">
+                <h2>Normal Baseline Enrollment (~15s)</h2>
+                <span id="cal-status-badge" class="badge badge-neutral">IDLE</span>
+              </div>
+              <div style="margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--border-subtle);">
+                <label for="cal-profile-select" style="display:block; font-size:12px; color:var(--text-secondary); margin-bottom:6px;">Quick-Load Pre-Trained Calibration (15 MVTec Categories)</label>
+                <div style="display:flex; gap:8px;">
+                  <select id="cal-profile-select" style="flex:1;">
+                    <option value="">Select a saved category...</option>
+                  </select>
+                  <button type="button" id="btn-cal-load-profile" class="btn btn-secondary btn-sm">Load Profile</button>
+                </div>
+              </div>
+
+              <div class="form-grid">
+                <div class="field-group">
+                  <label for="cal-sku-input">Product / SKU Name</label>
+                  <input id="cal-sku-input" type="text" placeholder="e.g. toy_gear_v1" required />
+                </div>
+              </div>
+
+              <div class="controls-toolbar">
+                <label class="btn btn-secondary file-btn" for="cal-file-input">
+                  Upload Normal Samples
+                  <input id="cal-file-input" type="file" accept="image/*" multiple hidden />
+                </label>
+                <button type="button" id="btn-cal-cam-start" class="btn btn-secondary">Start Camera</button>
+                <button type="button" id="btn-cal-cam-stop" class="btn btn-secondary" disabled>Stop Camera</button>
+                <button type="button" id="btn-cal-snap" class="btn btn-secondary" disabled>Capture 1 Sample</button>
+                <button type="button" id="btn-cal-15s" class="btn btn-primary" disabled>Start 15s Capture</button>
+                <button type="button" id="btn-cal-clear" class="btn btn-secondary">Clear Samples</button>
+              </div>
+
+              <div class="progress-panel">
+                <div class="progress-head">
+                  <span id="cal-progress-label">Ready to collect defect-free frames</span>
+                  <span id="cal-timer-label" class="mono">0.0s / 15.0s</span>
+                </div>
+                <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"
+                  id="cal-progress-bar-wrap">
+                  <div id="cal-progress-fill" class="progress-fill" style="width: 0%"></div>
+                </div>
+              </div>
+
+              <div class="cal-camera-wrap">
+                <video id="cal-video" autoplay playsinline muted class="hidden"></video>
+                <div id="cal-camera-placeholder" class="stage-placeholder small">Camera inactive — upload normal images
+                  or start camera</div>
+              </div>
+
+              <div class="cal-submit-row">
+                <div class="cal-count-box">
+                  <span class="muted">Normal Frames Collected:</span>
+                  <strong id="cal-frame-count" class="mono">0</strong>
+                </div>
+                <button type="button" id="btn-cal-submit" class="btn btn-primary" disabled>
+                  Build &amp; Confirm Calibration
+                </button>
+              </div>
+
+              <div id="cal-feedback" class="inline-alert info hidden" role="status"></div>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <h2>Memory-Bank &amp; Calibration Details</h2>
+                <span class="mono muted" id="cal-gen-badge">No confirmed bank</span>
+              </div>
+
+              <dl class="telemetry-list">
+                <div class="telemetry-row">
+                  <dt>Calibration State</dt>
+                  <dd id="cal-detail-state" class="mono">Not calibrated</dd>
+                </div>
+                <div class="telemetry-row">
+                  <dt>Confirmed Product / SKU</dt>
+                  <dd id="cal-detail-sku" class="mono">—</dd>
+                </div>
+                <div class="telemetry-row">
+                  <dt>Generation ID</dt>
+                  <dd id="cal-detail-gen" class="mono">—</dd>
+                </div>
+                <div class="telemetry-row">
+                  <dt>Training / Holdout Frames</dt>
+                  <dd id="cal-detail-frames" class="mono">—</dd>
+                </div>
+                <div class="telemetry-row">
+                  <dt>Stored Vectors (B8 / B11)</dt>
+                  <dd id="cal-detail-vectors" class="mono">—</dd>
+                </div>
+                <div class="telemetry-row">
+                  <dt>Memory Footprint</dt>
+                  <dd id="cal-detail-mem" class="mono">—</dd>
+                </div>
+              </dl>
+
+              <div class="button-row" style="margin-top: 12px;">
+                <button type="button" id="btn-validate-5s" class="btn btn-secondary">Validate (5 s)</button>
+                <button type="button" id="btn-confirm-timg" class="btn btn-primary" disabled>Confirm T_img
+                  Update</button>
+              </div>
+              <dl class="telemetry-list" style="margin-top: 12px;">
+                <div class="telemetry-row">
+                  <dt>Validation Frames (Kept / Dropped)</dt>
+                  <dd id="cal-val-frames" class="mono">—</dd>
+                </div>
+                <div class="telemetry-row">
+                  <dt>T_img (Current → Proposed)</dt>
+                  <dd id="cal-val-timg" class="mono">—</dd>
+                </div>
+                <div class="telemetry-row">
+                  <dt>Margin</dt>
+                  <dd id="cal-val-margin" class="mono">—</dd>
+                </div>
+                <div class="telemetry-row">
+                  <dt>tau_CLS</dt>
+                  <dd id="cal-val-taucls" class="mono">—</dd>
+                </div>
+                <div class="telemetry-row">
+                  <dt>False-Reject Rate</dt>
+                  <dd id="cal-val-frr" class="mono">—</dd>
+                </div>
+              </dl>
+
+              <div class="sample-preview-section">
+                <h3>Collected Normal Sample Queue</h3>
+                <div id="cal-sample-grid" class="sample-thumb-grid">
+                  <div class="empty-state">No normal samples queued yet. Upload 2+ defect-free images or start 15s
+                    camera capture.</div>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- 4. INSPECTION HISTORY -->
+        <section id="section-history" class="view-section" hidden>
+          <article class="card">
+            <div class="card-header wrap-header">
+              <h2>Inspection Audit Log</h2>
+              <div class="history-actions">
+                <input id="history-search" type="search" placeholder="Search product, verdict, severity..."
+                  aria-label="Search inspection history" />
+                <div class="filter-group" role="group" aria-label="Filter by verdict">
+                  <button type="button" class="filter-btn active" data-verdict="ALL">All</button>
+                  <button type="button" class="filter-btn" data-verdict="PASS">PASS</button>
+                  <button type="button" class="filter-btn" data-verdict="REJECT">REJECT</button>
+                  <button type="button" class="filter-btn" data-verdict="OOD">OOD</button>
+                </div>
+                <button type="button" id="btn-history-refresh" class="btn btn-secondary btn-sm">Refresh</button>
+                <button type="button" id="btn-export-csv" class="btn btn-primary btn-sm">Export CSV</button>
+              </div>
+            </div>
+
+            <div id="history-status-msg" class="inline-alert info hidden" role="status"></div>
+
+            <div class="table-wrap">
+              <table class="data-table" aria-label="Inspection history table">
+                <thead>
+                  <tr>
+                    <th>Timestamp</th>
+                    <th>Product</th>
+                    <th>Verdict</th>
+                    <th>Anomaly Score</th>
+                    <th>Severity</th>
+                    <th>Glare %</th>
+                    <th>Latency (ms)</th>
+                  </tr>
+                </thead>
+                <tbody id="history-tbody">
+                  <tr>
+                    <td colspan="7" class="empty-cell">
+                      <div class="empty-state-box compact">
+                        <strong>No inspection history in SQLite</strong>
+                        <p>No synthetic records are stored by default. Run Live Inspection after calibrating a SKU to
+                          log real verdicts here.</p>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+
+        <!-- 5. ANALYTICS AND BENCHMARKS -->
+        <section id="section-analytics" class="view-section" hidden>
+          <div id="an-empty-notice" class="inline-alert info">
+            Real hardware latency and score trends appear automatically once inspections are logged. Metrics remain "Not
+            measured yet" when no measurements exist.
+          </div>
+          <div class="kpi-grid five-col">
+            <article class="card kpi-card">
+              <div class="kpi-label">Avg Inference Latency</div>
+              <div id="an-inf-latency" class="kpi-value mono">Not measured yet</div>
+              <div class="kpi-sub">DINOv2-S + similarity search</div>
+            </article>
+            <article class="card kpi-card">
+              <div class="kpi-label">Preprocessing Latency</div>
+              <div id="an-pre-latency" class="kpi-value mono">Not measured yet</div>
+              <div class="kpi-sub">ROI + LAB/CLAHE + 336px</div>
+            </article>
+            <article class="card kpi-card">
+              <div class="kpi-label">Throughput</div>
+              <div id="an-throughput" class="kpi-value mono">Not measured yet</div>
+              <div class="kpi-sub">Frames per second</div>
+            </article>
+            <article class="card kpi-card">
+              <div class="kpi-label">Memory-Bank Size</div>
+              <div id="an-bank-size" class="kpi-value mono">Not measured yet</div>
+              <div id="an-bank-vectors" class="kpi-sub">Blocks 8 &amp; 11 L2-normalized</div>
+            </article>
+            <article class="card kpi-card">
+              <div class="kpi-label">Compute Device</div>
+              <div id="an-device" class="kpi-value mono">Not measured yet</div>
+              <div class="kpi-sub">CUDA / CPU auto-fallback</div>
+            </article>
+          </div>
+
+          <div class="two-col-grid">
+            <article class="card">
+              <div class="card-header">
+                <h2>Stage Latency Breakdown</h2>
+                <button type="button" id="btn-refresh-benchmarks" class="btn btn-secondary btn-sm">Refresh
+                  Metrics</button>
+              </div>
+              <div class="chart-box">
+                <canvas id="analytics-latency-canvas" width="520" height="250"
+                  aria-label="Stage latency breakdown chart"></canvas>
+              </div>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <h2>Recent Anomaly Score Trend</h2>
+                <span class="mono muted" id="an-trend-meta">Awaiting backend data</span>
+              </div>
+              <div class="chart-box">
+                <canvas id="analytics-trend-canvas" width="520" height="250"
+                  aria-label="Recent anomaly score trend chart"></canvas>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- 6. SYSTEM ARCHITECTURE -->
+        <section id="section-architecture" class="view-section" hidden>
+          <article class="card">
+            <div class="card-header">
+              <h2>End-to-End Inspection Pipeline</h2>
+              <span class="mono muted">Frozen DINOv2-S · No Defect Labels Required</span>
+            </div>
+
+            <div class="pipeline-flow" aria-label="System Architecture Pipeline">
+              <div class="pipe-node">
+                <span class="pipe-step">01</span>
+                <h3>Image Input</h3>
+                <p>Camera frame or upload (BGR / BGRA / RGB / RGBA) validated via <code>preprocess.py</code>.</p>
+              </div>
+              <div class="pipe-arrow" aria-hidden="true">→</div>
+              <div class="pipe-node">
+                <span class="pipe-step">02</span>
+                <h3>ROI Extraction</h3>
+                <p>Configurable center ROI crop (<code>roi_center_scale=0.90</code> or explicit <code>roi_box</code>).
+                </p>
+              </div>
+              <div class="pipe-arrow" aria-hidden="true">→</div>
+              <div class="pipe-node">
+                <span class="pipe-step">03</span>
+                <h3>LAB + CLAHE</h3>
+                <p>Specular glare detection (L ≥ 245) plus CLAHE luminance normalization, converted to 336×336 RGB.</p>
+              </div>
+              <div class="pipe-arrow" aria-hidden="true">→</div>
+              <div class="pipe-node">
+                <span class="pipe-step">04</span>
+                <h3>DINOv2-S Feature Extraction</h3>
+                <p>Frozen <code>vit_small_patch14_dinov2</code> extracts 24×24 (576×384) patch tokens from blocks 8
+                  &amp; 11.</p>
+              </div>
+              <div class="pipe-arrow" aria-hidden="true">→</div>
+              <div class="pipe-node">
+                <span class="pipe-step">05</span>
+                <h3>Normal Memory Bank</h3>
+                <p>L2-normalized embeddings bounded at 256/frame &amp; 20,000/layer with 20% calibration holdout.</p>
+              </div>
+              <div class="pipe-arrow" aria-hidden="true">→</div>
+              <div class="pipe-node">
+                <span class="pipe-step">06</span>
+                <h3>Anomaly Scoring</h3>
+                <p>Cosine-distance nearest-neighbor matching per layer against the calibrated normal bank.</p>
+              </div>
+              <div class="pipe-arrow" aria-hidden="true">→</div>
+              <div class="pipe-node">
+                <span class="pipe-step">07</span>
+                <h3>Heatmap &amp; Bounding Boxes</h3>
+                <p>Upsampled smoothed spatial anomaly map with connected-component defect localization.</p>
+              </div>
+              <div class="pipe-arrow" aria-hidden="true">→</div>
+              <div class="pipe-node highlight">
+                <span class="pipe-step">08</span>
+                <h3>PASS / REJECT / OOD</h3>
+                <p>Severity grading and calibrated verdict emission logged to SQLite via FastAPI.</p>
+              </div>
+            </div>
+          </article>
+
+          <div class="arch-modules-grid">
+            <article class="card">
+              <h3>Implemented AI &amp; Core Modules</h3>
+              <ul class="spec-list">
+                <li><code>config.py</code> — Centralized dataclasses for model, preprocessing, scoring, and runtime
+                  paths.</li>
+                <li><code>preprocess.py</code> — Image validation, center ROI slicing, LAB glare masking, CLAHE
+                  enhancement, 336×336 tensor normalization.</li>
+                <li><code>engine_dinov2.py</code> — Lazy-loaded frozen DINOv2-S backbone (CPU/CUDA auto-fallback,
+                  CLS-free NLC outputs).</li>
+                <li><code>memory_bank.py</code> — Balanced bounded sampling, frame-level holdout split, SHA-256
+                  generation-based atomic persistence.</li>
+              </ul>
+            </article>
+            <article class="card">
+              <h3>Implemented Backend, Audit &amp; Utilities</h3>
+              <ul class="spec-list">
+                <li><code>postprocess.py</code> — Heatmap smoothing, contour bounding boxes, severity grading, glare
+                  separation, and PASS/REJECT/OOD verdicts.</li>
+                <li><code>audit_db.py</code> — SQLite SKU registry, calibration sessions, inspection history, stats, and
+                  CSV export.</li>
+                <li><code>main.py</code> — FastAPI REST endpoints, serialized inference, Swagger docs, and static
+                  frontend serving.</li>
+                <li><code>benchmark.py</code> — Standalone CLI profiling harness (stub; live averages served via
+                  <code>/api/benchmarks</code>).</li>
+              </ul>
+            </article>
+          </div>
+        </section>
+
+        <!-- 7. ABOUT -->
+        <section id="section-about" class="view-section" hidden>
+          <div class="about-grid">
+            <article class="card">
+              <h3>Zero-Defect-Label Onboarding</h3>
+              <p>
+                Traditional industrial classifiers fail when unseen defect types appear on the line.
+                The Toy Factory Saboteur learns exclusively from ~15 seconds of defect-free product frames,
+                splitting 80% into a normal patch memory bank and holding out 20% of whole frames to
+                calibrate decision thresholds without requiring a single labeled defect image.
+              </p>
+            </article>
+
+            <article class="card">
+              <h3>DINOv2-S Multi-Layer Backbone</h3>
+              <p>
+                Uses a frozen <code>vit_small_patch14_dinov2</code> Vision Transformer at 336×336 input
+                resolution (24×24 grid = 576 spatial patch tokens of 384 dimensions). Fusing block 8
+                captures mid-level surface texture and scratches, while block 11 captures semantic
+                object structure and out-of-distribution (OOD) shifts.
+              </p>
+            </article>
+
+            <article class="card">
+              <h3>Rotation Augmentation</h3>
+              <p>
+                Products on conveyor belts or fixtures rarely stay aligned at 0°. The architecture
+                configures 8-orientation augmentation (45° steps) during normal enrollment so valid
+                rotated products match the memory bank without triggering false rejects during live QA.
+              </p>
+            </article>
+
+            <article class="card">
+              <h3>Specular Glare Detection</h3>
+              <p>
+                Metallic and glossy plastic toys produce bright reflections that can mimic anomalies.
+                <code>preprocess.py</code> analyzes the LAB luminance channel (L ≥ 245) to compute a
+                glare percentage and warning flag independently, preventing specular highlights from
+                being automatically misclassified as structural defects.
+              </p>
+            </article>
+
+            <article class="card">
+              <h3>Anomaly Localization &amp; Severity Grading</h3>
+              <p>
+                Patch-level nearest-neighbor distances are upsampled and Gaussian-smoothed into an
+                anomaly heatmap. Connected regions exceeding calibrated thresholds yield bounding boxes,
+                severity grades based on peak score and affected area, and final <strong>PASS</strong>,
+                <strong>REJECT</strong>, or <strong>OOD</strong> verdicts.
+              </p>
+            </article>
+
+            <article class="card card-warning">
+              <h3>Current Limitations (Honest Scope)</h3>
+              <ul class="spec-list">
+                <li><strong>CPU-only latency:</strong> Without an NVIDIA CUDA GPU, DINOv2-S runs on CPU with higher
+                  per-frame inference latency.</li>
+                <li><strong>Pretrained weights &amp; rotation enrollment:</strong> First live run requires downloading
+                  <code>vit_small_patch14_dinov2.lvd142m</code> weights if not cached; 8-orientation rotation expansion
+                  during <code>/api/calibrate</code> and standalone <code>benchmark.py</code> CLI remain future
+                  enhancements.</li>
+                <li><strong>Camera &amp; framing sensitivity:</strong> Severe scale changes, heavy motion blur, or
+                  uncalibrated lighting shifts beyond CLAHE normalization may raise OOD scores.</li>
+              </ul>
+            </article>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+
+</html>

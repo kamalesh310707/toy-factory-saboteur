@@ -1,0 +1,21 @@
+# Core Deep Learning & Vision Backbone
+torch>=2.1.0,<3.0.0
+torchvision>=0.16.0,<1.0.0
+# timm provides the pretrained vit_small_patch14_dinov2 (DINOv2-S) backbone
+timm>=0.9.16,<2.0.0
+
+# Image Processing & Numerical Computing
+opencv-python>=4.9.0,<6.0.0
+numpy>=1.26.0,<3.0.0
+Pillow>=10.2.0,<14.0.0
+
+# Backend API Server
+fastapi>=0.110.0,<1.0.0
+uvicorn[standard]>=0.27.0,<1.0.0
+# Required by FastAPI for multipart/form-data image uploads
+python-multipart>=0.0.9,<1.0.0
+# Required for typed API request/response schemas
+pydantic>=2.6.0,<3.0.0
+
+# Testing
+pytest>=8.0.0,<10.0.0

@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.Python
+build/
+dist/
+*.egg
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Runtime artifacts, databases, and model weights
+*.db
+*.sqlite
+*.sqlite3
+*.pt
+*.pth
+*.npy
+*.npz
+data/
+artifacts/
+outputs/
+logs/
+.pytest_cache/
+*.zip
